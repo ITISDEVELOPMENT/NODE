@@ -1,0 +1,192 @@
+# Envoyer d'abord les requêtes de connexion ci-dessous : les jetons ne sont valables que dans ce fichier, et pendant 15 minutes.
+
+@baseUrl = http://localhost:3000
+
+### Connexion : à envoyer en premier
+
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"admin@queenbee.test","password":"QueenBee2026!"}
+
+###
+
+# @name loginApi1
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"api1.sn-casa@queenbee.test","password":"QueenBee2026!"}
+
+###
+@tokenAdmin = {{loginAdmin.response.body.access_token}}
+@tokenApi1 = {{loginApi1.response.body.access_token}}
+
+### Santé
+GET {{baseUrl}}/health
+
+### Toutes les ruches
+GET {{baseUrl}}/api/hives
+Authorization: Bearer {{tokenAdmin}}
+
+### Ruches d'un site
+GET {{baseUrl}}/api/hives?site_id=SN-CASA
+Authorization: Bearer {{tokenAdmin}}
+
+### Une ruche
+GET {{baseUrl}}/api/hives/SN-CASA-001
+Authorization: Bearer {{tokenAdmin}}
+
+### Ruche inconnue (404)
+GET {{baseUrl}}/api/hives/XX-NOPE-999
+Authorization: Bearer {{tokenAdmin}}
+
+### Nouvelle mesure (201)
+POST {{baseUrl}}/api/hives/SN-CASA-001/measures
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "hive_id": "SN-CASA-001",
+  "site_id": "SN-CASA",
+  "timestamp": "2026-10-31T10:00:00Z",
+  "position_lat": 12.5743,
+  "position_lon": -16.2873,
+  "weight_kg": 36.84,
+  "temp_internal_c": 34.4,
+  "temp_external_c": 27.1,
+  "humidity_pct": 64,
+  "acoustic_activity_score": 0.42,
+  "battery_pct": 88
+}
+
+### Mesure sans timestamp (400)
+POST {{baseUrl}}/api/hives/SN-CASA-001/measures
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "weight_kg": 36.84 }
+
+### Mesure de 500 kg, hors plage (400)
+POST {{baseUrl}}/api/hives/SN-CASA-001/measures
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "timestamp": "2026-10-31T10:00:00Z", "weight_kg": 500 }
+
+### Mesure avec une humidité hors plage (400)
+POST {{baseUrl}}/api/hives/SN-CASA-001/measures
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "timestamp": "2026-10-31T10:00:00Z", "weight_kg": 36.84, "humidity_pct": 120 }
+
+### Mesure sur une ruche inconnue (404)
+POST {{baseUrl}}/api/hives/XX-NOPE-999/measures
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "timestamp": "2026-10-31T10:00:00Z", "weight_kg": 36.84 }
+
+### Mesure avec un JSON mal formé (400)
+POST {{baseUrl}}/api/hives/SN-CASA-001/measures
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "weight_kg":
+
+### Historique des mesures (première page)
+GET {{baseUrl}}/api/hives/SN-CASA-001/measures
+Authorization: Bearer {{tokenAdmin}}
+
+### Historique des mesures (page suivante)
+GET {{baseUrl}}/api/hives/SN-CASA-001/measures?limit=50&offset=50
+Authorization: Bearer {{tokenAdmin}}
+
+### Historique, limit trop petit (400)
+GET {{baseUrl}}/api/hives/SN-CASA-001/measures?limit=0
+Authorization: Bearer {{tokenAdmin}}
+
+### Historique, limit trop grand (400)
+GET {{baseUrl}}/api/hives/SN-CASA-001/measures?limit=501
+Authorization: Bearer {{tokenAdmin}}
+
+### Historique, limit pas un nombre (400)
+GET {{baseUrl}}/api/hives/SN-CASA-001/measures?limit=abc
+Authorization: Bearer {{tokenAdmin}}
+
+### Historique, offset négatif (400)
+GET {{baseUrl}}/api/hives/SN-CASA-001/measures?offset=-1
+Authorization: Bearer {{tokenAdmin}}
+
+### Historique d'une ruche inconnue (404)
+GET {{baseUrl}}/api/hives/XX-NOPE-999/measures
+Authorization: Bearer {{tokenAdmin}}
+
+### Inspections d'une ruche
+GET {{baseUrl}}/api/hives/SN-CASA-001/inspections
+Authorization: Bearer {{tokenAdmin}}
+
+### Inspections d'une ruche inconnue (404)
+GET {{baseUrl}}/api/hives/XX-NOPE-999/inspections
+Authorization: Bearer {{tokenAdmin}}
+
+### Nouvelle inspection, UUID neuf à chaque envoi (201)
+POST {{baseUrl}}/api/hives/SN-CASA-003/inspections
+Authorization: Bearer {{tokenApi1}}
+Content-Type: application/json
+
+{
+  "id": "{{$guid}}",
+  "inspected_at": "2026-11-13T09:00:00Z",
+  "colony_status": "forte",
+  "queen_present": true,
+  "observations": "Bonne activité."
+}
+
+### Inspection en double (201 la première fois, 409 ensuite)
+POST {{baseUrl}}/api/hives/SN-CASA-003/inspections
+Authorization: Bearer {{tokenApi1}}
+Content-Type: application/json
+
+{
+  "id": "0b6c4a0e-6f1f-4d8e-9a2b-3c4d5e6f7a8b",
+  "inspected_at": "2026-11-13T09:00:00Z",
+  "colony_status": "normale"
+}
+
+### Inspection sans UUID valide (400)
+POST {{baseUrl}}/api/hives/SN-CASA-003/inspections
+Authorization: Bearer {{tokenApi1}}
+Content-Type: application/json
+
+{
+  "id": "abc",
+  "inspected_at": "2026-11-13T09:00:00Z",
+  "colony_status": "forte"
+}
+
+### Inspection avec un colony_status inconnu (400)
+POST {{baseUrl}}/api/hives/SN-CASA-003/inspections
+Authorization: Bearer {{tokenApi1}}
+Content-Type: application/json
+
+{
+  "id": "{{$guid}}",
+  "inspected_at": "2026-11-13T09:00:00Z",
+  "colony_status": "super"
+}
+
+### Inspection sur une ruche inconnue (404)
+POST {{baseUrl}}/api/hives/XX-NOPE-999/inspections
+Authorization: Bearer {{tokenApi1}}
+Content-Type: application/json
+
+{
+  "id": "{{$guid}}",
+  "inspected_at": "2026-11-13T09:00:00Z",
+  "colony_status": "forte"
+}
+
+### Route inconnue (404)
+GET {{baseUrl}}/api/nope

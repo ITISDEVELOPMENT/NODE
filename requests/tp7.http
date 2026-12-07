@@ -1,0 +1,131 @@
+# Envoyer d'abord les requêtes de connexion ci-dessous : les jetons ne sont valables que dans ce fichier, et pendant 15 minutes.
+
+@baseUrl = http://localhost:3000
+
+### Connexion : à envoyer en premier
+
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"admin@queenbee.test","password":"QueenBee2026!"}
+
+###
+
+# @name loginCoord
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"coord.sn-casa@queenbee.test","password":"QueenBee2026!"}
+
+###
+
+# @name loginApi1
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"api1.sn-casa@queenbee.test","password":"QueenBee2026!"}
+
+###
+@tokenAdmin = {{loginAdmin.response.body.access_token}}
+@tokenCoord = {{loginCoord.response.body.access_token}}
+@tokenApi1 = {{loginApi1.response.body.access_token}}
+
+### TP7 - Sans jeton (401 + en-tête WWW-Authenticate)
+GET {{baseUrl}}/api/hives
+
+### TP7 - Mauvais mot de passe (401)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"admin@queenbee.test","password":"faux"}
+
+### TP7 - Adresse inconnue (401, même message)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"personne@queenbee.test","password":"faux"}
+
+### TP7 - Admin : 400 ruches
+GET {{baseUrl}}/api/hives
+Authorization: Bearer {{tokenAdmin}}
+
+### TP7 - Coordinateur SN-CASA : 50 ruches
+GET {{baseUrl}}/api/hives
+Authorization: Bearer {{tokenCoord}}
+
+### TP7 - Apiculteur api1 : 10 ruches, SN-CASA-001 à 010
+GET {{baseUrl}}/api/hives
+Authorization: Bearer {{tokenApi1}}
+
+### TP7 - Apiculteur sur SN-CASA-011 (403)
+GET {{baseUrl}}/api/hives/SN-CASA-011
+Authorization: Bearer {{tokenApi1}}
+
+### TP7 - Apiculteur sur XX-NOPE-999 (404)
+GET {{baseUrl}}/api/hives/XX-NOPE-999
+Authorization: Bearer {{tokenApi1}}
+
+### TP7 - Qui suis-je (noter l'id)
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{tokenApi1}}
+
+### TP7 - Inspection de l'apiculteur (201, author_id = son id)
+POST {{baseUrl}}/api/hives/SN-CASA-001/inspections
+Authorization: Bearer {{tokenApi1}}
+Content-Type: application/json
+
+{"id":"{{$guid}}","inspected_at":"2026-11-02T09:00:00Z","colony_status":"forte"}
+
+### TP7 - La même avec author_id (400)
+POST {{baseUrl}}/api/hives/SN-CASA-001/inspections
+Authorization: Bearer {{tokenApi1}}
+Content-Type: application/json
+
+{"id":"{{$guid}}","inspected_at":"2026-11-02T09:00:00Z","colony_status":"forte","author_id":"x"}
+
+### TP7 - Créer le compte de test du blocage (201, ou 409 s'il existe déjà)
+POST {{baseUrl}}/api/auth/register
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{"email":"test-blocage@queenbee.test","password":"MotDePasseLong1!","role":"gestionnaire"}
+
+### TP7 - Mauvais mot de passe : envoyer 5 fois (401, bloqué au 5e)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"test-blocage@queenbee.test","password":"faux"}
+
+### TP7 - Bon mot de passe après le blocage (401, toujours bloqué)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"test-blocage@queenbee.test","password":"MotDePasseLong1!"}
+
+### TP7 - Renouveler les jetons de l'admin
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{"refresh_token":"{{loginAdmin.response.body.refresh_token}}"}
+
+### --- Journal des requêtes interdites ---
+
+### Journal 1 - Coordinateur sur un autre site (403)
+GET {{baseUrl}}/api/hives?site_id=CI-AGBO
+Authorization: Bearer {{tokenCoord}}
+
+### Journal 2 - Apiculteur qui envoie une mesure (403)
+POST {{baseUrl}}/api/hives/SN-CASA-001/measures
+Authorization: Bearer {{tokenApi1}}
+Content-Type: application/json
+
+{"timestamp":"2026-11-03T09:00:00Z","weight_kg":36.8}
+
+### Journal 3 - Jeton expiré : JWT_ACCESS_TTL=10s dans .env, redémarrer, relancer loginAdmin, attendre 10 s (401)
+GET {{baseUrl}}/api/hives
+Authorization: Bearer {{tokenAdmin}}
+
+### Journal 4 - Jeton falsifié : une lettre changée au milieu du jeton (401)
+GET {{baseUrl}}/api/hives
+Authorization: Bearer {{tokenAdmin}}x

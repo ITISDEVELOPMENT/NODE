@@ -1,0 +1,63 @@
+# Envoyer d'abord les requêtes de connexion ci-dessous : les jetons ne sont valables que dans ce fichier, et pendant 15 minutes.
+
+@baseUrl = http://localhost:3000
+
+### Connexion : à envoyer en premier
+
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"admin@queenbee.test","password":"QueenBee2026!"}
+
+###
+
+# @name loginApi1
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"api1.sn-casa@queenbee.test","password":"QueenBee2026!"}
+
+###
+@tokenAdmin = {{loginAdmin.response.body.access_token}}
+@tokenApi1 = {{loginApi1.response.body.access_token}}
+
+### TP6 - Poids et humidité hors plage (400, deux messages)
+POST {{baseUrl}}/api/hives/SN-CASA-001/measures
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{"timestamp":"2026-11-06T08:00:00Z","weight_kg":500,"humidity_pct":120}
+
+### TP6 - Mesure sans corps (400)
+POST {{baseUrl}}/api/hives/SN-CASA-001/measures
+Authorization: Bearer {{tokenAdmin}}
+
+### TP6 - limit=abc (400)
+GET {{baseUrl}}/api/hives/SN-CASA-001/measures?limit=abc
+Authorization: Bearer {{tokenAdmin}}
+
+### TP6 - Sans limit (50 mesures, limit 50, offset 0)
+GET {{baseUrl}}/api/hives/SN-CASA-001/measures
+Authorization: Bearer {{tokenAdmin}}
+
+### TP6 - Mesure valide : 201, puis 409 au 2e envoi
+POST {{baseUrl}}/api/hives/SN-CASA-001/measures
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{"timestamp":"2026-11-06T08:00:00Z","weight_kg":36.8}
+
+### TP6 - Inspection avec author_id (400)
+POST {{baseUrl}}/api/hives/SN-CASA-001/inspections
+Authorization: Bearer {{tokenApi1}}
+Content-Type: application/json
+
+{"id":"{{$guid}}","inspected_at":"2026-11-01T09:00:00Z","colony_status":"forte","author_id":"x"}
+
+### TP6 - Inspection datée de 2099 (400)
+POST {{baseUrl}}/api/hives/SN-CASA-001/inspections
+Authorization: Bearer {{tokenApi1}}
+Content-Type: application/json
+
+{"id":"{{$guid}}","inspected_at":"2099-01-01T00:00:00Z","colony_status":"forte"}

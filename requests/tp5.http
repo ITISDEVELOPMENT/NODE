@@ -1,0 +1,34 @@
+# Envoyer d'abord les requêtes de connexion ci-dessous : les jetons ne sont valables que dans ce fichier, et pendant 15 minutes.
+
+@baseUrl = http://localhost:3000
+
+### Connexion : à envoyer en premier
+
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"admin@queenbee.test","password":"QueenBee2026!"}
+
+###
+@tokenAdmin = {{loginAdmin.response.body.access_token}}
+
+### TP5 - Toutes les ruches (400)
+GET {{baseUrl}}/api/hives
+Authorization: Bearer {{tokenAdmin}}
+
+### TP5 - Un site (50 ruches)
+GET {{baseUrl}}/api/hives?site_id=SN-CASA
+Authorization: Bearer {{tokenAdmin}}
+
+### TP5 - 2 mesures, la plus récente d'abord, weight_kg en nombre
+GET {{baseUrl}}/api/hives/SN-CASA-001/measures?limit=2
+Authorization: Bearer {{tokenAdmin}}
+
+### TP5 - Inspections (au moins 3)
+GET {{baseUrl}}/api/hives/SN-CASA-001/inspections
+Authorization: Bearer {{tokenAdmin}}
+
+### TP5 - Injection SQL : SN-CASA' OR '1'='1 (liste vide attendue)
+GET {{baseUrl}}/api/hives?site_id=SN-CASA'%20OR%20'1'%3D'1
+Authorization: Bearer {{tokenAdmin}}
