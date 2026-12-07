@@ -1,6 +1,6 @@
 @baseUrl = http://localhost:3000
 
-### --- TP 5 ---
+### TP 5 
 
 ### TP5 - Toutes les ruches (400)
 GET {{baseUrl}}/api/hives
@@ -16,6 +16,41 @@ GET {{baseUrl}}/api/hives/SN-CASA-001/inspections
 
 ### TP5 - Injection SQL : SN-CASA' OR '1'='1 (liste vide attendue)
 GET {{baseUrl}}/api/hives?site_id=SN-CASA'%20OR%20'1'%3D'1
+
+###  TP 6
+
+### TP6 - Poids et humidité hors plage (400, deux messages)
+POST {{baseUrl}}/api/hives/SN-CASA-001/measures
+Content-Type: application/json
+
+{"timestamp":"2026-11-06T08:00:00Z","weight_kg":500,"humidity_pct":120}
+
+### TP6 - Mesure sans corps (400)
+POST {{baseUrl}}/api/hives/SN-CASA-001/measures
+
+### TP6 - limit=abc (400)
+GET {{baseUrl}}/api/hives/SN-CASA-001/measures?limit=abc
+
+### TP6 - Sans limit (50 mesures, limit 50, offset 0)
+GET {{baseUrl}}/api/hives/SN-CASA-001/measures
+
+### TP6 - Mesure valide : 201, puis 409 au 2e envoi
+POST {{baseUrl}}/api/hives/SN-CASA-001/measures
+Content-Type: application/json
+
+{"timestamp":"2026-11-06T08:00:00Z","weight_kg":36.8}
+
+### TP6 - Inspection avec author_id (400)
+POST {{baseUrl}}/api/hives/SN-CASA-001/inspections
+Content-Type: application/json
+
+{"id":"{{$guid}}","inspected_at":"2026-11-01T09:00:00Z","colony_status":"forte","author_id":"x"}
+
+### TP6 - Inspection datée de 2099 (400)
+POST {{baseUrl}}/api/hives/SN-CASA-001/inspections
+Content-Type: application/json
+
+{"id":"{{$guid}}","inspected_at":"2099-01-01T00:00:00Z","colony_status":"forte"}
 
 ### --- Jour 1 ---
 

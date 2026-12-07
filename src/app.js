@@ -13,6 +13,7 @@ import express from "express";
 import morgan from "morgan";
 
 import { requestLogger } from "./middlewares/requestLogger.js";
+import { errorHandler } from "./middlewares/errorHandler.js";
 import { createHivesService } from "./services/hives.service.js";
 import { createMeasuresService } from "./services/measures.service.js";
 import { createInspectionsService } from "./services/inspections.service.js";
@@ -35,7 +36,7 @@ export function createApp({ hivesRepository, measuresRepository, inspectionsRepo
 
   app.use(requestLogger);
   app.use(morgan("dev"));
-  app.use(express.json());
+  app.use(express.json({ limit: "1mb" }));
 
   // Point de santé, hors de /api et sans authentification.
   app.get("/health", (req, res) => {
@@ -43,6 +44,8 @@ export function createApp({ hivesRepository, measuresRepository, inspectionsRepo
   });
 
   app.use("/api/hives", createHivesRouter(hivesController));
+
+  app.use(errorHandler);
 
   return app;
 }
