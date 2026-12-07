@@ -1,0 +1,87 @@
+# Envoyer d'abord les requêtes de connexion ci-dessous : les jetons ne sont valables que dans ce fichier, et pendant 15 minutes.
+
+@baseUrl = http://localhost:3000
+
+### Connexion : à envoyer en premier
+
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"admin@queenbee.test","password":"QueenBee2026!"}
+
+###
+# @name loginApi1
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"api1.sn-casa@queenbee.test","password":"QueenBee2026!"}
+
+###
+@tokenAdmin = {{loginAdmin.response.body.access_token}}
+@tokenApi1 = {{loginApi1.response.body.access_token}}
+
+### TP8 - Compter les inspections de SN-CASA-001 (3 sur une base neuve)
+GET {{baseUrl}}/api/hives/SN-CASA-001/inspections
+Authorization: Bearer {{tokenApi1}}
+
+### TP8 - Lot : 1er envoi created 3, rejected 1 ; 2e envoi unchanged 3, rejected 1
+POST {{baseUrl}}/api/inspections/sync
+Authorization: Bearer {{tokenApi1}}
+Content-Type: application/json
+
+< ../tp/tp8-sync/lot.json
+
+### TP8 - Modification : 1er envoi updated (version 2) ; 2e envoi conflict
+POST {{baseUrl}}/api/inspections/sync
+Authorization: Bearer {{tokenApi1}}
+Content-Type: application/json
+
+{
+  "inspections": [
+    {
+      "id": "6f1d2c3a-1b2c-4d5e-8f60-0a1b2c3d4e03",
+      "hive_id": "SN-CASA-003",
+      "inspected_at": "2026-11-02T09:05:00Z",
+      "colony_status": "normale",
+      "queen_present": true,
+      "observations": "Nouvelle reine vue",
+      "version": 1
+    }
+  ]
+}
+
+### TP8 - Lot vide (400)
+POST {{baseUrl}}/api/inspections/sync
+Authorization: Bearer {{tokenApi1}}
+Content-Type: application/json
+
+{"inspections":[]}
+
+### TP8 - Administrateur qui synchronise (403)
+POST {{baseUrl}}/api/inspections/sync
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+< ../tp/tp8-sync/lot.json
+
+### TP8 - Mesure rejouée : 201, puis 200
+POST {{baseUrl}}/api/hives/SN-CASA-001/measures
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{"timestamp":"2026-11-03T08:00:00Z","weight_kg":36.8}
+
+### TP8 - Inspection rejouée : 201, puis 200
+POST {{baseUrl}}/api/hives/SN-CASA-004/inspections
+Authorization: Bearer {{tokenApi1}}
+Content-Type: application/json
+
+{"id":"6f1d2c3a-1b2c-4d5e-8f60-0a1b2c3d4e09","inspected_at":"2026-11-02T10:00:00Z","colony_status":"forte"}
+
+### TP8 - Le même id sur une autre ruche (409)
+POST {{baseUrl}}/api/hives/SN-CASA-005/inspections
+Authorization: Bearer {{tokenApi1}}
+Content-Type: application/json
+
+{"id":"6f1d2c3a-1b2c-4d5e-8f60-0a1b2c3d4e09","inspected_at":"2026-11-02T10:00:00Z","colony_status":"forte"}

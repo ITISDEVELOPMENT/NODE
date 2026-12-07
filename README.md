@@ -37,3 +37,9 @@ Chaque refus apparaît aussi dans le terminal du serveur, par exemple :
 [accès refusé] 403 POST /api/hives/SN-CASA-001/measures ip=::1 utilisateur=7a74db1b-c85e-4199-95c2-a6efb1bb0658
 [accès refusé] 401 GET /api/hives ip=::1 utilisateur=-
 ```
+
+## TP 8 - Règle de conflit
+
+J'ai gardé la règle "le serveur l'emporte" : si un appareil envoie une modification avec une version trop ancienne, elle est refusée et l'API renvoie un conflit avec la version actuelle du serveur.
+Comme ça, on n'écrase jamais sans le savoir une saisie plus récente faite par quelqu'un d'autre.
+C'est ensuite à l'apiculteur de regarder les deux versions et de choisir laquelle garder.

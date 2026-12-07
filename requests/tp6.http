@@ -41,7 +41,7 @@ Authorization: Bearer {{tokenAdmin}}
 GET {{baseUrl}}/api/hives/SN-CASA-001/measures
 Authorization: Bearer {{tokenAdmin}}
 
-### TP6 - Mesure valide : 201, puis 409 au 2e envoi
+### TP6 - Mesure valide : 201, puis 409 au 2e envoi (200 depuis le TP 8)
 POST {{baseUrl}}/api/hives/SN-CASA-001/measures
 Authorization: Bearer {{tokenAdmin}}
 Content-Type: application/json

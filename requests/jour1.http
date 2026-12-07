@@ -144,7 +144,7 @@ Content-Type: application/json
   "observations": "Bonne activité."
 }
 
-### Inspection en double (201 la première fois, 409 ensuite)
+### Inspection en double (201 la première fois, 200 ensuite depuis le TP 8)
 POST {{baseUrl}}/api/hives/SN-CASA-003/inspections
 Authorization: Bearer {{tokenApi1}}
 Content-Type: application/json

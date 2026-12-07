@@ -20,8 +20,8 @@ export function createHivesController({ hivesService, measuresService, inspectio
 
     // POST /api/hives/:id/measures
     async addMeasure(req, res) {
-      const measure = await measuresService.addMeasure(req.user, req.params.id, req.validated);
-      res.status(201).json(measure);
+      const { measure, created } = await measuresService.addMeasure(req.user, req.params.id, req.validated);
+      res.status(created ? 201 : 200).json(measure);
     },
 
     // GET /api/hives/:id/inspections
@@ -31,8 +31,8 @@ export function createHivesController({ hivesService, measuresService, inspectio
 
     // POST /api/hives/:id/inspections
     async addInspection(req, res) {
-      const inspection = await inspectionsService.addInspection(req.user, req.params.id, req.validated);
-      res.status(201).json(inspection);
+      const { inspection, created } = await inspectionsService.addInspection(req.user, req.params.id, req.validated);
+      res.status(created ? 201 : 200).json(inspection);
     },
   };
 }
