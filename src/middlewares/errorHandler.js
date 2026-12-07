@@ -4,6 +4,12 @@ import { sendProblem } from "../utils/problem.js";
 // Le message d'une erreur PostgreSQL ne va jamais dans la réponse : il cite des tables et des contraintes.
 export function errorHandler(err, req, res, next) {
   if (err instanceof AppError) {
+    if (err.status === 401 || err.status === 403) {
+      console.warn(`[accès refusé] ${err.status} ${req.method} ${req.originalUrl} ip=${req.ip} utilisateur=${req.user?.id ?? "-"}`);
+    }
+    if (err.status === 401) {
+      res.set("WWW-Authenticate", 'Bearer realm="queenbee"'); // schéma attendu (RFC 6750)
+    }
     return sendProblem(res, err.status, err.message);
   }
   if (err.type === "entity.parse.failed") {

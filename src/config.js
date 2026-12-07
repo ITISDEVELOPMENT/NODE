@@ -6,7 +6,6 @@
 export const config = {
   env: process.env.NODE_ENV || "development",
   port: Number(process.env.PORT || 3000),
-  storage: process.env.STORAGE || "postgres",
   db: {
     host: process.env.DB_HOST || "localhost",
     port: Number(process.env.DB_PORT || 5432),
@@ -14,6 +13,14 @@ export const config = {
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
     poolMax: Number(process.env.DB_POOL_MAX || 10),
+  },
+  auth: {
+    accessSecret: process.env.JWT_ACCESS_SECRET,
+    refreshSecret: process.env.JWT_REFRESH_SECRET,
+    accessTtl: process.env.JWT_ACCESS_TTL || "15m",
+    refreshTtl: process.env.JWT_REFRESH_TTL || "7d",
+    maxFailedLogins: 5,
+    lockMinutes: 15,
   },
 };
 
@@ -23,10 +30,14 @@ if (!Number.isInteger(config.port)) {
   throw new Error(`PORT doit être un nombre entier (valeur reçue : ${process.env.PORT}).`);
 }
 
-if (!["postgres", "memory"].includes(config.storage)) {
-  throw new Error(`STORAGE doit valoir postgres ou memory (valeur reçue : ${config.storage}).`);
+if (!config.db.password) {
+  throw new Error("DB_PASSWORD est obligatoire.");
 }
 
-if (config.storage === "postgres" && !config.db.password) {
-  throw new Error("DB_PASSWORD est obligatoire quand STORAGE vaut postgres.");
+if (!config.auth.accessSecret || !config.auth.refreshSecret) {
+  throw new Error("JWT_ACCESS_SECRET et JWT_REFRESH_SECRET sont obligatoires.");
+}
+
+if (config.auth.accessSecret === config.auth.refreshSecret) {
+  throw new Error("JWT_ACCESS_SECRET et JWT_REFRESH_SECRET doivent être différents.");
 }

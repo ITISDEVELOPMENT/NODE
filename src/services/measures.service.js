@@ -5,9 +5,8 @@ import { ValidationError } from "../errors.js";
 
 export function createMeasuresService({ hivesService, measuresRepository }) {
   return {
-    async listMeasures(hiveId, { limit, offset }) {
-      // Lève une NotFoundError si la ruche n'existe pas.
-      const hive = await hivesService.getHive(hiveId);
+    async listMeasures(user, hiveId, { limit, offset }) {
+      const hive = await hivesService.getHive(user, hiveId);
       const items = await measuresRepository.findByHive(hive.id, { limit, offset });
 
       // L'enveloppe { items, limit, offset } permettra d'ajouter un curseur au jour 3
@@ -15,8 +14,8 @@ export function createMeasuresService({ hivesService, measuresRepository }) {
       return { items, limit, offset };
     },
 
-    async addMeasure(hiveId, body) {
-      const hive = await hivesService.getHive(hiveId);
+    async addMeasure(user, hiveId, body) {
+      const hive = await hivesService.getHive(user, hiveId);
 
       if (body.hive_id !== undefined && body.hive_id !== hive.id) {
         throw new ValidationError(`Le hive_id ${body.hive_id} ne correspond pas à la ruche ${hive.id}.`);

@@ -1,28 +1,20 @@
-// Point d'entrée : choisit les repositories, crée l'application et démarre le serveur HTTP.
+// Point d'entrée : crée les repositories, l'application, et démarre le serveur HTTP.
 
 import { config } from "./config.js";
 import { createApp } from "./app.js";
-import { createMemoryRepositories } from "./repositories/memory/index.js";
 import { createPostgresRepositories } from "./repositories/postgres/index.js";
 import { createPool } from "./db.js";
 
-let repositories;
-
-if (config.storage === "postgres") {
-  const pool = createPool();
-  try {
-    await pool.query("SELECT 1"); // un message clair maintenant, plutôt qu'une erreur à la 1re requête
-  } catch (err) {
-    console.error(`Impossible de joindre PostgreSQL sur ${config.db.host}:${config.db.port} : ${err.message || err.code}`);
-    process.exit(1);
-  }
-  repositories = createPostgresRepositories(pool);
-} else {
-  repositories = createMemoryRepositories();
+const pool = createPool();
+try {
+  await pool.query("SELECT 1"); // un message clair maintenant, plutôt qu'une erreur à la 1re requête
+} catch (err) {
+  console.error(`Impossible de joindre PostgreSQL sur ${config.db.host}:${config.db.port} : ${err.message || err.code}`);
+  process.exit(1);
 }
 
-const app = createApp(repositories);
+const app = createApp(createPostgresRepositories(pool));
 
 app.listen(config.port, () => {
-  console.log(`API Queen Bee sur http://localhost:${config.port} (stockage : ${config.storage})`);
+  console.log(`API Queen Bee sur http://localhost:${config.port}`);
 });

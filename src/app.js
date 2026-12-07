@@ -12,22 +12,30 @@
 import express from "express";
 import morgan from "morgan";
 
+import { config } from "./config.js";
 import { requestLogger } from "./middlewares/requestLogger.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
+import { createRequireAuth } from "./middlewares/auth.js";
+import { createAuthService } from "./services/auth.service.js";
 import { createHivesService } from "./services/hives.service.js";
 import { createMeasuresService } from "./services/measures.service.js";
 import { createInspectionsService } from "./services/inspections.service.js";
+import { createAuthController } from "./controllers/auth.controller.js";
 import { createHivesController } from "./controllers/hives.controller.js";
+import { createAuthRouter } from "./routes/auth/auth.router.js";
 import { createHivesRouter } from "./routes/hives/hives.router.js";
 
-export function createApp({ hivesRepository, measuresRepository, inspectionsRepository }) {
+export function createApp({ hivesRepository, measuresRepository, inspectionsRepository, usersRepository }) {
   // 1. Les services reçoivent leurs dépendances.
   // measuresService et inspectionsService utilisent hivesService pour vérifier qu'une ruche existe.
+  const authService = createAuthService({ usersRepository, auth: config.auth });
+  const requireAuth = createRequireAuth(authService);
   const hivesService = createHivesService({ hivesRepository });
   const measuresService = createMeasuresService({ hivesService, measuresRepository });
   const inspectionsService = createInspectionsService({ hivesService, inspectionsRepository });
 
-  // 2. Le contrôleur reçoit les services, jamais les repositories.
+  // 2. Les contrôleurs reçoivent les services, jamais les repositories.
+  const authController = createAuthController({ authService });
   const hivesController = createHivesController({ hivesService, measuresService, inspectionsService });
 
   // 3. L'application Express. Les intergiciels s'exécutent dans l'ordre où ils sont
@@ -43,7 +51,8 @@ export function createApp({ hivesRepository, measuresRepository, inspectionsRepo
     res.json({ status: "ok", uptime: process.uptime() });
   });
 
-  app.use("/api/hives", createHivesRouter(hivesController));
+  app.use("/api/auth", createAuthRouter({ controller: authController, requireAuth }));
+  app.use("/api/hives", createHivesRouter({ controller: hivesController, requireAuth }));
 
   app.use(errorHandler);
 
